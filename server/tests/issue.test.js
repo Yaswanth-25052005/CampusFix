@@ -163,6 +163,98 @@ describe('CampusFix Stage 6 - Issue Management API', () => {
     assert.equal(badPriorityRes.status, 400);
   });
 
+  it('validates issue body shapes, string types, and length boundaries on create and update', async () => {
+    const nonObjectBody = await apiRequest('/api/issues', {
+      method: 'POST',
+      token: tokenA,
+      body: [],
+    });
+    assert.equal(nonObjectBody.status, 400);
+
+    const invalidCreateFields = [
+      { title: 123 },
+      { description: { text: 'not a string' } },
+      { category: ['Classroom'] },
+      { priority: 1 },
+      { title: 'T'.repeat(101) },
+      { description: 'D'.repeat(2001) },
+    ];
+    for (const fields of invalidCreateFields) {
+      const response = await apiRequest('/api/issues', {
+        method: 'POST',
+        token: tokenA,
+        body: {
+          title: 'Valid issue title',
+          description: 'A valid issue description.',
+          category: 'Classroom',
+          ...fields,
+        },
+      });
+      assert.equal(response.status, 400);
+    }
+
+    const createBoundary = await apiRequest('/api/issues', {
+      method: 'POST',
+      token: tokenA,
+      body: {
+        title: 'Title',
+        description: '1234567890',
+        category: 'Classroom',
+      },
+    });
+    assert.equal(createBoundary.status, 201);
+    const boundaryIssueId = createBoundary.data.issue._id;
+
+    try {
+      const nonObjectUpdate = await apiRequest(`/api/issues/${boundaryIssueId}`, {
+        method: 'PATCH',
+        token: tokenA,
+        body: [],
+      });
+      const emptyUpdate = await apiRequest(`/api/issues/${boundaryIssueId}`, {
+        method: 'PATCH',
+        token: tokenA,
+        body: {},
+      });
+      const unsupportedOnlyUpdate = await apiRequest(`/api/issues/${boundaryIssueId}`, {
+        method: 'PATCH',
+        token: tokenA,
+        body: { resolutionNotes: 'Not an editable student field.' },
+      });
+      assert.equal(nonObjectUpdate.status, 400);
+      assert.equal(emptyUpdate.status, 400);
+      assert.equal(unsupportedOnlyUpdate.status, 400);
+
+      const invalidUpdateFields = [
+        { title: 123 },
+        { description: { text: 'not a string' } },
+        { category: ['Classroom'] },
+        { priority: 1 },
+        { title: 'T'.repeat(101) },
+        { description: 'D'.repeat(2001) },
+      ];
+      for (const fields of invalidUpdateFields) {
+        const response = await apiRequest(`/api/issues/${boundaryIssueId}`, {
+          method: 'PATCH',
+          token: tokenA,
+          body: fields,
+        });
+        assert.equal(response.status, 400);
+      }
+
+      const updateBoundary = await apiRequest(`/api/issues/${boundaryIssueId}`, {
+        method: 'PATCH',
+        token: tokenA,
+        body: { title: 'Title', description: '1234567890' },
+      });
+      assert.equal(updateBoundary.status, 200);
+      assert.equal(updateBoundary.data.issue.title, 'Title');
+      assert.equal(updateBoundary.data.issue.description, '1234567890');
+    } finally {
+      await Issue.deleteOne({ _id: boundaryIssueId });
+    }
+  });
+
   it('rejects invalid MongoDB ObjectIds with 400', async () => {
     const getRes = await apiRequest('/api/issues/invalid-object-id', {
       token: tokenA,

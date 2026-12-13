@@ -8,6 +8,7 @@ import User from '../models/User.js';
 
 let server;
 let baseUrl;
+let testUserId;
 const createdUserIds = [];
 
 const runTag = Date.now();
@@ -76,6 +77,58 @@ describe('CampusFix Stage 11 - Authentication & Security Hardening', () => {
     assert.equal(badJson.data.message, 'Invalid JSON payload.');
   });
 
+  it('rejects non-object auth bodies and enforces registration string boundaries', async () => {
+    const registerArray = await apiRequest('/api/auth/register', {
+      method: 'POST',
+      body: [],
+    });
+    const loginArray = await apiRequest('/api/auth/login', {
+      method: 'POST',
+      body: [],
+    });
+    assert.equal(registerArray.status, 400);
+    assert.equal(loginArray.status, 400);
+
+    const shortName = await apiRequest('/api/auth/register', {
+      method: 'POST',
+      body: {
+        name: 'A',
+        email: `short_name_${runTag}@campusfix.test`,
+        password: 'Password123!',
+      },
+    });
+    const longName = await apiRequest('/api/auth/register', {
+      method: 'POST',
+      body: {
+        name: 'N'.repeat(81),
+        email: `long_name_${runTag}@campusfix.test`,
+        password: 'Password123!',
+      },
+    });
+    const shortPassword = await apiRequest('/api/auth/register', {
+      method: 'POST',
+      body: {
+        name: 'Short Password',
+        email: `short_password_${runTag}@campusfix.test`,
+        password: '12345',
+      },
+    });
+    assert.equal(shortName.status, 400);
+    assert.equal(longName.status, 400);
+    assert.equal(shortPassword.status, 400);
+
+    const boundaryUser = await apiRequest('/api/auth/register', {
+      method: 'POST',
+      body: {
+        name: 'N'.repeat(80),
+        email: `boundary_user_${runTag}@campusfix.test`,
+        password: 'P'.repeat(128),
+      },
+    });
+    assert.equal(boundaryUser.status, 201);
+    createdUserIds.push(boundaryUser.data.user.id);
+  });
+
   it('registers a student (ignoring admin role), hashes password, and blocks duplicates', async () => {
     const reg = await apiRequest('/api/auth/register', {
       method: 'POST',
@@ -91,7 +144,8 @@ describe('CampusFix Stage 11 - Authentication & Security Hardening', () => {
     assert.equal(reg.data.user.role, 'student');
     assert.equal(reg.data.user.email, testUser.email);
     assert.equal('password' in reg.data.user, false);
-    createdUserIds.push(reg.data.user.id);
+    testUserId = reg.data.user.id;
+    createdUserIds.push(testUserId);
 
     const dbUser = await User.findById(reg.data.user.id).select('+password');
     assert.ok(dbUser);
@@ -139,7 +193,7 @@ describe('CampusFix Stage 11 - Authentication & Security Hardening', () => {
 
   it('validates JWTs on GET /api/auth/me including expired, invalid-id, and deleted-user tokens', async () => {
     const secret = process.env.JWT_SECRET.trim();
-    const userId = createdUserIds[0];
+    const userId = testUserId;
 
     const validToken = jwt.sign({ id: userId, role: 'student' }, secret, {
       algorithm: 'HS256',

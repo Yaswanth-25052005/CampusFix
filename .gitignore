@@ -1,6 +1,7 @@
 # Dependencies
 node_modules/
-
+# CodeZero local task metadata
+.code0/
 # Environment variables
 .env
 .env.*
