@@ -32,14 +32,39 @@ Full-stack MERN web application for reporting, tracking, discussing, and resolvi
 
 ---
 
-## Screenshots
+## Application Screenshots
 
-> _Note: Screenshots are placeholders until captured locally after starting the dev server._
+Screenshots are provided below. A live deployed demo is currently unavailable.
 
-- **[Placeholder]** Landing & Authentication Pages (`/`, `/login`, `/register`) — Navy (`#14213D`), Cream (`#F4EDED`), and Coral (`#FF6B5B`) campus portal UI.
-- **[Placeholder]** Student Dashboard & My Issues (`/dashboard`, `/issues`) — Issue statistics summary and filterable list.
-- **[Placeholder]** Issue Details & Activity Timeline (`/issues/:id`) — Issue metadata, edit/delete controls for `Open` issues, and chronological comments.
-- **[Placeholder]** Admin Console (`/admin/dashboard`, `/admin/issues`, `/admin/issues/:id`) — Campus-wide queue, filters, pagination, and status/resolution management.
+### 1. Login Page (`/login`)
+JWT authentication form with email, password visibility toggle, and CampusFix Navy/Cream/Coral styling.
+
+<img src="screenshots/Screenshot%202026-12-13%20122608.png" alt="CampusFix Login Page" width="850" />
+
+### 2. Student Registration Page (`/register`)
+Public student sign-up form with full name, email, password, and password confirmation fields.
+
+<img src="screenshots/Screenshot%202026-12-13%20122618.png" alt="CampusFix Student Registration Page" width="850" />
+
+### 3. Student Dashboard (`/dashboard`)
+Student portal displaying derived issue statistics (`Total Reported`, `Open`, `In Progress`, `Resolved`), quick actions, and recent submissions.
+
+<img src="screenshots/Screenshot%202026-12-13%20122641.png" alt="CampusFix Student Dashboard" width="850" />
+
+### 4. Student My Issues (`/issues`)
+Filterable list of the logged-in student's reported issues with status, category, and priority dropdowns and links to issue details.
+
+<img src="screenshots/Screenshot%202026-12-13%20122646.png" alt="CampusFix Student My Issues Page" width="850" />
+
+### 5. Admin Dashboard (`/admin/dashboard`)
+Administration console displaying campus-wide counts across all five workflow states (`Total Issues`, `Open`, `In Progress`, `Resolved`, `Rejected`) and recent complaints.
+
+<img src="screenshots/Screenshot%202026-12-13%20122557.png" alt="CampusFix Admin Dashboard" width="850" />
+
+### 6. Admin All Campus Issues (`/admin/issues`)
+Campus-wide triage table with status, category, and priority filters, student reporter details, and a `Manage` action for updating status and resolution notes.
+
+<img src="screenshots/Screenshot%202026-12-13%20122603.png" alt="CampusFix Admin All Issues Page" width="850" />
 
 ---
 
@@ -209,6 +234,8 @@ npm run dev:client
 
 ```bash
 # Run all backend integration test suites against MongoDB Atlas
+npm.cmd test --prefix server
+# (or from the repository root)
 npm test
 
 # Build frontend production bundle
@@ -216,12 +243,12 @@ npm run build
 ```
 
 **Observed Automated Results:**
-- **Backend Integration Suites (`npm test` / `node --test tests/*.test.js`):**
-  - `server/tests/auth.test.js`: 4/4 passed (security headers, malformed JSON `400`, student-only registration, bcrypt hashing, duplicate `409`, login, expired/invalid/deleted-user JWT checks)
-  - `server/tests/issue.test.js`: 5/5 passed (health, `401` guards, field & ObjectId validation, `req.user` ownership, cross-student `404` isolation, student `status` `403` lock, `Open`-only edit/delete)
+- **Backend Integration Suites (`npm.cmd test --prefix server` / `node --test tests/*.test.js`):**
+  - `server/tests/auth.test.js`: 5/5 passed (security headers, malformed JSON `400`, non-object auth bodies & registration string boundaries, student-only registration, bcrypt hashing, duplicate `409`, login, expired/invalid/deleted-user JWT checks)
+  - `server/tests/issue.test.js`: 6/6 passed (health, `401` guards, field validation, invalid body shapes/types/length boundaries on create & update, ObjectId validation, `req.user` ownership, cross-student `404` isolation, student `status` `403` lock, `Open`-only edit/delete)
   - `server/tests/admin.test.js`: 6/6 passed (`provisionAdmin` idempotency, `401`/`403` RBAC, cross-student listing, filtering, pagination, query-pollution rejection, status + resolution notes)
   - `server/tests/comment.test.js`: 5/5 passed (`401`/`403` guards, cross-student `404` isolation, message validation, status immutability, safe `name`/`role` author fields, chronological sorting)
-  - **Total:** 4 suites, 20 tests, 20 passed, 0 failed.
+  - **Total:** 22 tests, 22 passed, 0 failed, across 4 test suites.
 - **Frontend Production Build (`npm run build`):** Passed via `vite build` (`131` modules transformed).
 
 ---
@@ -241,12 +268,16 @@ npm run build
 - **Stateless JWTs & Rate Limiting:** Tokens remain valid until expiration (`logout` clears client `localStorage`); rate limiting on auth/API endpoints is not yet added.
 - **Text-Only Reports:** Image/file attachments and email notifications are out of scope for this phase.
 - **Production API Routing:** `client/src/services/api.js` defaults `baseURL` to `/api`; separate-origin production deployments require setting `VITE_API_URL` and configuring `CLIENT_URL` on the server.
-- **Manual Browser Checks:** Backend integration suites and live Vite `/api` proxy scripts were executed automatically; interactive browser UI walkthroughs in Chrome are performed manually.
+- **Browser UI Verification:** Automated verification covers the 22 backend integration tests (`npm.cmd test --prefix server`), the Vite production build (`npm run build`), and live Vite `/api` proxy API checks; no headless browser E2E suite (e.g., Playwright/Cypress) is configured.
 
 ---
 
 ## AI-Assisted Development Disclosure
 
-- **Antigravity:** Assisted with phased architecture scaffolding, backend controllers/models/tests, frontend React/Tailwind implementation, security review, and documentation across Stages 1–12.
-- **CodeZero (Code0):** _[Document here only if you actually used CodeZero for specific reviews, tests, or debugging; otherwise state that CodeZero was not used or remove this line before publishing.]_
-- **Developer Ownership:** Local MongoDB Atlas M0 cluster setup, environment secret configuration (`server/.env`), live server execution, manual UI/browser testing, and final code/commit review were performed and verified directly by the repository author.
+- **Antigravity:** Assisted with phased architecture scaffolding, backend controllers/models/tests, frontend React/Tailwind implementation, security review, and documentation.
+- **CodeZero (Code0) Activities:**
+  - **Activity 1 – Backend Architecture and Test Coverage Review:** Used CodeZero to inspect the existing backend architecture and test coverage, identify missing authentication and issue-validation test coverage, and review suggested test improvements.
+  - **Activity 2 – Authentication Testing:** Added integration tests for non-object request bodies and registration name/password length boundaries, corrected a test fixture dependency by using an explicit `testUserId` rather than relying on array ordering, and independently reviewed the assertions and test behavior.
+  - **Activity 3 – Issue Validation Testing:** Added tests for invalid request body shapes, field types, and length boundaries during issue creation and updates, tested empty and unsupported-only `PATCH` requests, and verified temporary test data cleanup.
+  - **Activity 4 – Backend Test Execution:** Used CodeZero to execute the approved backend test command, then independently reran `npm.cmd test --prefix server` using PowerShell and verified the final result (`22` passed, `0` failed, across `4` test suites).
+- **Independent Verification & Developer Ownership:** Local MongoDB Atlas M0 cluster setup, environment configuration (`server/.env`), live application execution and screenshot capture, independent review of all CodeZero-assisted test assertions, independent PowerShell execution of `npm.cmd test --prefix server` (`22/22` passing), and final repository review were performed by the repository author.
