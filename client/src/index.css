@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #14213d;
+  --color-navy-light: #1e3158;
+  --color-cream: #f4eded;
+  --color-cream-card: #faf6f6;
+  --color-coral: #ff6b5b;
+  --color-coral-hover: #f25a4a;
+}
+
+:root {
+  --brand-navy: #14213d;
+  --brand-cream: #f4eded;
+  --brand-coral: #ff6b5b;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-cream);
+    color: var(--color-navy);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
